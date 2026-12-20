@@ -106,6 +106,8 @@ return function(CTX, UI)
     local onSubmit, onLaunch, onTeleport = nil, nil, nil
     local busy = false
     local keyMode = "loading"
+    local rowIcons = {}
+    local iconRun = 0
 
     setStatus = function(text, kind)
         status.Text = text or ""
@@ -176,6 +178,7 @@ return function(CTX, UI)
             Image = "rbxthumb://type=GameIcon&id=" .. tostring(g.UniverseId or 0) .. "&w=150&h=150",
         }, row)
         Instance.new("UICorner", icon).CornerRadius = UDim.new(0, 8)
+        rowIcons[tostring(g.UniverseId)] = icon
 
         UI.Label(row, g.Name, UDim2.new(1, -64 - 100 - 60, 0, 20), UDim2.new(0, 64, 0, 11),
             { Left = true, Font = Enum.Font.GothamBold, TextSize = 13 })
@@ -254,10 +257,41 @@ return function(CTX, UI)
         for _, child in ipairs(scroll:GetChildren()) do
             if child:IsA("Frame") then child:Destroy() end
         end
+        rowIcons = {}
         countLabel.Text = tostring(#list)
         for i, g in ipairs(list) do
             addRow(g, g.Id == currentId, i)
         end
+
+        -- Ikon game: rbxthumb sering tidak tampil di executor, jadi URL asli
+        -- diambil lewat worker (GET /icons) lalu dipasang ke ImageLabel.
+        iconRun = iconRun + 1
+        local run = iconRun
+        local ids, seen = {}, {}
+        for _, g in ipairs(list) do
+            local id = tonumber(g.UniverseId) or 0
+            if id > 0 and not seen[id] then
+                seen[id] = true
+                ids[#ids + 1] = tostring(id)
+            end
+        end
+        if #ids == 0 then return end
+        task.spawn(function()
+            local ok, body = pcall(function()
+                return game:HttpGet(cfg.WorkerUrl .. "/icons?ids=" .. table.concat(ids, ","), true)
+            end)
+            if not ok or type(body) ~= "string" then return end
+            local ok2, data = pcall(function() return CTX.Services.Http:JSONDecode(body) end)
+            if not ok2 or type(data) ~= "table" or data.ok ~= true or type(data.icons) ~= "table" then return end
+            if run ~= iconRun then return end
+            for id, entry in pairs(data.icons) do
+                local label = rowIcons[tostring(id)]
+                local url = type(entry) == "table" and entry.icon or nil
+                if label and label.Parent and type(url) == "string" and url ~= "" then
+                    label.Image = url
+                end
+            end
+        end)
     end
 
     setKeyMode("loading")
