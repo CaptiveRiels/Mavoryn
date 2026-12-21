@@ -16,6 +16,46 @@
       },
       "tier": "key",
       "freeUntil": null
+    },
+    {
+      "id": "siren",
+      "name": "Siren: INVASION",
+      "universeId": 10781159079,
+      "teleportId": 100439867534934,
+      "routes": {
+        "100439867534934": "main"
+      },
+      "scripts": {
+        "main": "siren/main.lua"
+      },
+      "tier": "key",
+      "freeUntil": null
+    },
+    {
+      "id": "liminaltrain",
+      "name": "Survive the Liminal Train",
+      "universeId": 10777508357,
+      "teleportId": 111362636621019,
+      "routes": {
+        "111362636621019": "main"
+      },
+      "scripts": {
+        "main": "liminaltrain/main.lua"
+      },
+      "tier": "free",
+      "freeUntil": "2027-01-31T23:59:59Z"
+    },
+    {
+      "id": "universal",
+      "name": "Universal Script",
+      "universeId": 0,
+      "teleportId": null,
+      "routes": {},
+      "scripts": {
+        "main": "universal/main.lua"
+      },
+      "tier": "free",
+      "freeUntil": null
     }
   ]
 }
