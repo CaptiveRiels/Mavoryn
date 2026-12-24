@@ -78,12 +78,25 @@ local okMain, errMain = pcall(function()
 		UI.SetLogo(CTX.Assets.image("mavoryn-mark.png"))
 	end)
 
+	local activeGameId = nil
+
+	-- Fire-and-forget: catat peluncuran ke worker (dipakai marquee "Most launched").
+	local function trackLaunch()
+		if not activeGameId then return end
+		task.spawn(function()
+			pcall(function()
+				game:HttpGet("https://hub-key.mavoryn.workers.dev/launch?game=" .. tostring(activeGameId), true)
+			end)
+		end)
+	end
+
 	local function runScriptBody(body)
 		local fn, err = loadstring(body, "=MavorynScript")
 		if not fn then
 			Page.SetStatus(T("err_compile", tostring(err)), "bad")
 			return
 		end
+		trackLaunch()
 		task.spawn(function()
 			local result = fn()
 			if type(result) == "table" and type(result.Load) == "function" then
@@ -130,6 +143,7 @@ local okMain, errMain = pcall(function()
 
 		local current, mode = CTX.Router.findCurrent(games)
 		local currentId = current and current.Id or nil
+		activeGameId = currentId
 		Page.SetGames(CTX.Router.sort(games, currentId), currentId)
 
 		Page.SetOnTeleport(function(g)
